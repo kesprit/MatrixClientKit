@@ -40,6 +40,8 @@ public struct RoomSummary: Sendable, Hashable, Identifiable {
     public let highlightCount: Int
     /// The current user's membership state in this room.
     public let membership: Membership
+    /// How many members are invited and have not answered yet.
+    public let invitedMemberCount: Int
 
     public init(
         id: RoomID,
@@ -51,7 +53,8 @@ public struct RoomSummary: Sendable, Hashable, Identifiable {
         joinedMemberCount: Int,
         notificationCount: Int,
         highlightCount: Int,
-        membership: Membership
+        membership: Membership,
+        invitedMemberCount: Int = 0
     ) {
         self.id = id
         self.displayName = displayName
@@ -63,6 +66,7 @@ public struct RoomSummary: Sendable, Hashable, Identifiable {
         self.notificationCount = notificationCount
         self.highlightCount = highlightCount
         self.membership = membership
+        self.invitedMemberCount = invitedMemberCount
     }
 
     /// The room's avatar as a media source, when one is set. Pass it to ``MediaService``.

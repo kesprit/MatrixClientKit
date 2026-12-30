@@ -63,6 +63,21 @@ for await rooms in session.rooms.list(filter: .joined) {
 The list starts empty and fills in once sync produces its first response, so an empty first
 snapshot is normal rather than a sign that the account has no rooms.
 
+## Join, leave and forget a room
+
+Invitations are the rooms of ``RoomFilter/invited``. Accept one with ``RoomHandle/join()``, decline
+it with ``RoomHandle/leave()``:
+
+```swift
+let room = try await session.rooms.room(roomID)
+try await room.leave()
+try await room.forget()     // erases its local history, and removes it from the direct chats
+```
+
+This is also how a user gets rid of a direct chat whose other member left or was deactivated: the
+homeserver keeps such a room joined until the user leaves it. ``RoomSummary/joinedMemberCount`` is
+then 1 and ``RoomSummary/invitedMemberCount`` 0.
+
 ## Read and send messages
 
 ```swift

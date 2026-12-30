@@ -39,7 +39,11 @@ for await rooms in session.rooms.list(filter: .joined) {
 
 ## Scope
 
-v0.6 adds read receipts, typing, presence and the user's identity: marking a room as read, publicly
+v0.7 makes syncing resilient and lets the user manage their rooms: the sync resumes by itself after
+a lost network or an expired sync session, a room whose timeline is observed receives its recent
+messages and read receipts, the room list is no longer limited to 50 rooms, and a room can be
+joined, left and forgotten (`RoomHandle.join()`, `leave()`, `forget()`). It builds on v0.6, which
+adds read receipts, typing, presence and the user's identity: marking a room as read, publicly
 or privately (`Timeline.markAsRead(visibility:)`), who read what (`TimelineItem.readReceipts`), who
 is typing (`RoomHandle.typingUsers`, `setTyping(_:)`), publishing the user's presence, reading and
 editing profiles, the sender's avatar of each message (`Message.senderAvatar`), ignoring users,
@@ -65,7 +69,7 @@ notification settings.
 End-to-end encryption is **active** — the Rust SDK handles it, with no opt-in on your part. An
 application can verify a new device by comparing emojis with another of the user's devices, set up
 recovery, restore keys with the recovery key, and learn that the server ended the session. What
-v0.6 does **not** expose:
+v0.7 does **not** expose:
 
 - QR-code verification — the bundled Rust SDK does not expose it;
 - verifying other users, and resetting a lost cryptographic identity;
@@ -78,7 +82,7 @@ v0.6 does **not** expose:
 
 Because a lost identity cannot be reset yet, set up recovery early: a user who never does and then
 loses or signs out of their last device cannot verify any device of that account again — identity
-reset is still not part of v0.6.
+reset is still not part of v0.7.
 
 | Version | Contents |
 | --- | --- |
@@ -88,13 +92,14 @@ reset is still not part of v0.6.
 | 0.4 | Authentication: server discovery, `loginDetails()`, OAuth, email, QR-code login, same-device sign-in after soft logout |
 | 0.5 | Media: received images, videos, audio and files, attachment upload with progress, send handle (cancel, retry) |
 | 0.6 | Read receipts, typing, presence (publishing only — the SDK does not expose observing it), profile and account |
+| 0.7 | Resilient sync, subscription of observed rooms, whole room list, joining, leaving and forgetting a room |
 | Later | Galleries (several media in one message), verifying other users, identity reset, QR-code verification once the SDK exposes it |
 | 1.0 | API freeze |
 
 ## Installation
 
 ```swift
-.package(url: "https://github.com/kesprit/MatrixClientKit", from: "0.6.1")
+.package(url: "https://github.com/kesprit/MatrixClientKit", from: "0.7.0")
 ```
 
 Products whose name starts with an underscore (`_MatrixClientKitRust`) are internal: they carry no SemVer guarantee and must not be used.
@@ -107,6 +112,7 @@ On macOS, the package keeps the session in the data protection keychain, which r
 
 | MatrixClientKit | Bundled Matrix Rust SDK | iOS | macOS | Swift |
 | --- | --- | --- | --- | --- |
+| 0.7.x | 26.09.07 | 18+ | 15+ | 6.2+ |
 | 0.6.x | 26.09.07 | 18+ | 15+ | 6.2+ |
 | 0.5.x | 26.09.07 | 18+ | 15+ | 6.2+ |
 | 0.4.x | 26.09.07 | 18+ | 15+ | 6.2+ |

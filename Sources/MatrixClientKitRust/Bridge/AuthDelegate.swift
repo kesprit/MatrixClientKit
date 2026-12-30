@@ -10,6 +10,7 @@ final class AuthDelegate: ClientDelegate {
 
     func didReceiveAuthError(isSoftLogout: Bool) {
         lifecycle.handleAuthError(isSoftLogout: isSoftLogout)
+        if isSoftLogout { lifecycle.suspendSyncAfterSoftLogout() }
     }
 
     func onBackgroundTaskErrorReport(taskName: String, error: BackgroundTaskFailureReason) {

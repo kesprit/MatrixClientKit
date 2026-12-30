@@ -303,6 +303,16 @@ final class SessionLifecycle: Sendable {
         }
     }
 
+    /// Arrête la sync dont le jeton vient d'être refusé.
+    ///
+    /// En mode hors ligne, l'amont prend ce refus pour une panne : le serveur répond, il relance
+    /// aussitôt la sync, qui est refusée de nouveau, en boucle serrée. Appelé à **chaque** refus, et
+    /// pas seulement au premier : l'application peut rappeler `start()` sur une session expirée.
+    @discardableResult
+    func suspendSyncAfterSoftLogout() -> Task<Void, Never> {
+        Task { await self.stopSync() }
+    }
+
     /// Arrête la sync avant de céder le store à une reconnexion.
     func stopSyncForReplacement() async {
         await stopSync()

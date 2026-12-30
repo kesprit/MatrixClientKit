@@ -13,19 +13,23 @@ public enum SampleData: Sendable {
         id: String = "!room:matrix.org",
         name: String = "Lounge",
         unread: Int = 0,
-        membership: Membership = .joined
+        membership: Membership = .joined,
+        isDirect: Bool = false,
+        joinedMemberCount: Int = 4,
+        invitedMemberCount: Int = 0
     ) -> RoomSummary {
         RoomSummary(
             id: RoomID(rawValue: id) ?? RoomID(rawValue: "!fallback:matrix.org")!,
             displayName: name,
             topic: nil,
             avatarURL: nil,
-            isDirect: false,
+            isDirect: isDirect,
             isEncrypted: true,
-            joinedMemberCount: 4,
+            joinedMemberCount: joinedMemberCount,
             notificationCount: unread,
             highlightCount: 0,
-            membership: membership
+            membership: membership,
+            invitedMemberCount: invitedMemberCount
         )
     }
 

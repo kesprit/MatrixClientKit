@@ -14,12 +14,16 @@ homeserver, <doc:WorkingWithMedia> to show and send images, videos, audio and fi
 <doc:VerificationAndRecovery> to handle device trust, <doc:PushNotifications> to receive push notifications through a notification service
 extension, and <doc:TestingWithMocks> to test an application that depends on the package.
 
-## What v0.6 covers
+## What v0.7 covers
 
 This page can be read on its own — the Swift Package Index renders it without the repository's
 README — so the limits of this milestone are restated here.
 
-v0.6 adds read receipts, typing, presence and the user's identity: marking a room as read, publicly
+v0.7 makes syncing resilient and lets the user manage their rooms: the sync resumes by itself after
+a lost network or an expired sync session, a room whose timeline is observed receives its recent
+messages and read receipts, the room list is complete, and a room can be joined, left and forgotten
+(``RoomHandle/join()``, ``RoomHandle/leave()``, ``RoomHandle/forget()``). It builds on v0.6, which
+adds read receipts, typing, presence and the user's identity: marking a room as read, publicly
 or privately (``Timeline/markAsRead(visibility:)``), who read what (``TimelineItem/readReceipts``),
 who is typing (``RoomHandle/typingUsers``), publishing the user's presence, reading and editing
 profiles, the sender's avatar of each message, ignoring users, opening the account management of the
@@ -32,7 +36,7 @@ verification by emoji comparison, recovery and key backup, notification of a ses
 server, push notifications through a notification service extension, and per-room notification
 settings.
 
-End-to-end encryption is **active**: the Rust SDK handles it, with no opt-in. What v0.6 does **not**
+End-to-end encryption is **active**: the Rust SDK handles it, with no opt-in. What v0.7 does **not**
 expose:
 
 - QR-code verification — the bundled Rust SDK does not expose it;

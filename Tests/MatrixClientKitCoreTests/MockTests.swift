@@ -256,3 +256,14 @@ func mockSyncControllerStreamCanBeFinished() async {
     client.restoreResult = .success(MockMatrixSession())
     #expect(try await client.restoreSession() != nil)
 }
+
+@Test func mockRoomHandleRecordsMembershipCallsAndFailsOnDemand() async throws {
+    let handle = MockRoomService().handle(for: RoomID(rawValue: "!a:matrix.org")!)
+    handle.setError(.permission(.forbidden), for: .forget)
+
+    try await handle.join()
+    try await handle.leave()
+    await #expect(throws: MatrixError.permission(.forbidden)) { try await handle.forget() }
+
+    #expect(handle.membershipCalls == [.join, .leave, .forget])
+}

@@ -32,7 +32,7 @@ test suite runs without pulling in the Rust binary, and starts at its usual spee
 | `MockOAuthLoginFlow` | ``OAuthLoginFlow`` | `completeResult`, `completedCallbackURLs`, `cancelCount` |
 | `MockQRCodeLogin` | ``QRCodeLogin`` | `emit(_:)`, `startResult`, `submitError`, `submittedCheckCodes`, `didCancel` |
 | `MockRoomService` | ``RoomService`` | `emit(_:)`, `finish()`, `handle(for:)` |
-| `MockRoomHandle` | ``RoomHandle`` | `emitTypingUsers(_:)`, `finish()`, `typingNotices`, `typingError` |
+| `MockRoomHandle` | ``RoomHandle`` | `emitTypingUsers(_:)`, `finish()`, `typingNotices`, `typingError`, `membershipCalls`, `setError(_:for:)` |
 | `MockSyncController` | ``SyncController`` | `emit(_:)`, `finish()`, `startCallCount` |
 | `MockTimeline` | ``Timeline`` | `emit(_:)`, `finish()`, `sentMessages`, `sendError`, `paginationError`, `sentAttachments`, `attachmentSendError`, `nextAttachmentUpload`, `nextSendHandle`, `sendHandles`, `markAsReadCalls`, `markAsReadUpToCalls`, `markAsReadError` |
 | `MockMediaService` | ``MediaService`` | `contents`, `error`, `maxUploadSizeResult`, `thumbnailRequests` |

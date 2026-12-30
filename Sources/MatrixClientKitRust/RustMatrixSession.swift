@@ -56,6 +56,8 @@ public final class RustMatrixSession: MatrixClientKitCore.MatrixSession {
         /// Obtient le contrôleur de vérification dès que l'amont le permet (voir
         /// ``watchForVerificationController(verification:encryption:)``).
         let controllerWatcher: Task<Void, Never>
+        /// Repose les abonnements de rooms à chaque reprise de la sync (voir ``RoomSubscriptions``).
+        let subscriptionWatcher: Task<Void, Never>
     }
 
     /// Écrit seulement par l'initialiseur et par ``deinit``, qui ont tous deux un accès exclusif :
@@ -94,7 +96,8 @@ public final class RustMatrixSession: MatrixClientKitCore.MatrixSession {
         lifecycle: SessionLifecycle,
         authDelegate: AuthDelegate,
         authDelegateHandle: TaskHandle?,
-        controllerWatcher: Task<Void, Never>
+        controllerWatcher: Task<Void, Never>,
+        subscriptionWatcher: Task<Void, Never>
     ) {
         self.userID = userID
         self.deviceID = deviceID
@@ -114,7 +117,8 @@ public final class RustMatrixSession: MatrixClientKitCore.MatrixSession {
             lifecycle: lifecycle,
             authDelegate: authDelegate,
             authDelegateHandle: authDelegateHandle,
-            controllerWatcher: controllerWatcher
+            controllerWatcher: controllerWatcher,
+            subscriptionWatcher: subscriptionWatcher
         )
     }
 
@@ -122,6 +126,7 @@ public final class RustMatrixSession: MatrixClientKitCore.MatrixSession {
         // Les dépendants d'abord, le client ensuite : voir ``Dependents``.
         withExtendedLifetime(client) {
             dependents?.controllerWatcher.cancel()
+            dependents?.subscriptionWatcher.cancel()
             dependents?.authDelegateHandle?.cancel()
             dependents = nil
         }
@@ -147,8 +152,13 @@ public final class RustMatrixSession: MatrixClientKitCore.MatrixSession {
             // retient, et le `Client` FFI survit ainsi à ceux que l'application garde après la
             // session (voir ``ClientLifetime``).
             let clientLifetime = ClientLifetime(client: client)
-            let syncService = try await client.syncService().finish()
+            // Mode hors ligne : sans lui, la première erreur (réseau coupé, session de sliding sync
+            // expirée) arrête la sync jusqu'au prochain `start()`. Avec lui, l'amont attend que le
+            // serveur réponde puis repart. Un jeton refusé, lui, ne guérit pas en réessayant :
+            // ``AuthDelegate`` arrête alors la sync.
+            let syncService = try await client.syncService().withOfflineMode().finish()
             let sync = RustSyncController(service: syncService, lifetime: clientLifetime)
+            let rooms = RustRoomService(roomListService: syncService.roomListService(), lifetime: clientLifetime)
 
             let verification = RustSessionVerification(
                 ownUserID: data.userID,
@@ -191,7 +201,7 @@ public final class RustMatrixSession: MatrixClientKitCore.MatrixSession {
             return RustMatrixSession(
                 userID: data.userID,
                 deviceID: data.deviceID,
-                rooms: RustRoomService(roomListService: syncService.roomListService(), lifetime: clientLifetime),
+                rooms: rooms,
                 sync: sync,
                 encryption: encryption,
                 notifications: notifications,
@@ -212,7 +222,8 @@ public final class RustMatrixSession: MatrixClientKitCore.MatrixSession {
                 lifecycle: lifecycle,
                 authDelegate: authDelegate,
                 authDelegateHandle: authDelegateHandle,
-                controllerWatcher: watchForVerificationController(verification: verification, encryption: encryption)
+                controllerWatcher: watchForVerificationController(verification: verification, encryption: encryption),
+                subscriptionWatcher: RoomSubscriptions.reapply(rooms.subscriptions, on: sync.state)
             )
         } catch {
             throw ErrorMapper.map(error)

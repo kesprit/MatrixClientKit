@@ -37,10 +37,18 @@ public final class RustRoomService: RoomService {
     /// encore vivant (voir ``ClientLifetime``). Écrit seulement par l'initialiseur et par
     /// ``deinit``, d'où `nonisolated(unsafe)`.
     nonisolated(unsafe) private var service: RoomListService?
+    /// Partagé par toutes les timelines ouvertes depuis ce service.
+    let subscriptions: RoomSubscriptions
+
+    /// Taille de la fenêtre de la liste. L'amont ne coupe la liste que pour l'affichage : toutes les
+    /// rooms sont synchronisées de toute façon, et la couper rendrait faux le contrat « la liste
+    /// complète » de ``RoomService/list(filter:)``.
+    private static let wholeList = UInt32.max
 
     init(roomListService: RoomListService, lifetime: ClientLifetime) {
         self.lifetime = lifetime
         self.service = roomListService
+        self.subscriptions = RoomSubscriptions(driver: roomListService, lifetime: lifetime)
     }
 
     deinit {
@@ -95,7 +103,7 @@ public final class RustRoomService: RoomService {
                 do {
                     let roomList = try await self.roomListService.allRooms()
                     let listener = EntriesListener { continuation.yield($0) }
-                    let result = roomList.entriesWithDynamicAdapters(pageSize: 50, listener: listener)
+                    let result = roomList.entriesWithDynamicAdapters(pageSize: Self.wholeList, listener: listener)
 
                     // `result` garde le `RoomList` que la tâche du flux, lancée par l'appel
                     // ci-dessus, emprunte par un pointeur brut (source FFI) : il ne doit tomber
@@ -143,7 +151,7 @@ public final class RustRoomService: RoomService {
     public func room(_ id: RoomID) async throws -> any RoomHandle {
         do {
             let room = try roomListService.room(roomId: id.rawValue)
-            return RustRoomHandle(id: id, room: room, lifetime: lifetime)
+            return RustRoomHandle(id: id, room: room, subscriptions: subscriptions, lifetime: lifetime)
         } catch {
             throw ErrorMapper.map(error)
         }
@@ -158,9 +166,11 @@ public final class RustRoomHandle: RoomHandle {
     /// encore vivant (voir ``ClientLifetime``). Écrit seulement par l'initialiseur et par
     /// ``deinit``, d'où `nonisolated(unsafe)`.
     nonisolated(unsafe) private var ffiRoom: Room?
+    private let subscriptions: RoomSubscriptions
 
-    init(id: RoomID, room: Room, lifetime: ClientLifetime) {
+    init(id: RoomID, room: Room, subscriptions: RoomSubscriptions, lifetime: ClientLifetime) {
         self.id = id
+        self.subscriptions = subscriptions
         self.lifetime = lifetime
         self.ffiRoom = room
     }
@@ -198,11 +208,25 @@ public final class RustRoomHandle: RoomHandle {
         }
     }
 
+    public func join() async throws {
+        try await room.mapped { try await $0.join() }
+    }
+
+    public func leave() async throws {
+        try await room.mapped { try await $0.leave() }
+    }
+
+    public func forget() async throws {
+        try await room.mapped { try await $0.forget() }
+    }
+
     public func timeline() async throws -> any MatrixClientKitCore.Timeline {
         do {
             return RustTimeline(
                 timeline: try await room.timeline(),
+                roomID: id.rawValue,
                 ownUserID: room.ownUserId(),
+                subscriptions: subscriptions,
                 lifetime: lifetime
             )
         } catch {
