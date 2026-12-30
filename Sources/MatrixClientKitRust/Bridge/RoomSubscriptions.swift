@@ -14,10 +14,9 @@ extension RoomListService: RoomSubscribing {}
 
 /// Les rooms dont une timeline est observée, abonnées auprès de la sliding sync.
 ///
-/// Sans abonnement, une room ne reçoit que le dernier événement de chaque réponse
-/// (`DEFAULT_LIST_TIMELINE_LIMIT` amont, 1) et aucun accusé de lecture (extension demandée pour les
-/// seules rooms abonnées) : après une coupure, sa timeline retombe à un message, et les « lu » ne
-/// bougent plus. Abonnée, elle en reçoit 20, avec les accusés.
+/// Sans abonnement, une room ne reçoit aucun accusé de lecture (extension demandée pour les seules
+/// rooms abonnées) : les « lu » ne bougent plus. Les événements récents, eux, arrivent pour toutes
+/// les rooms de la liste (`RustMatrixSession.roomListTimelineLimit`).
 ///
 /// Le compte est tenu de façon synchrone, sous verrou : ``retain(_:)`` et ``release(_:)`` sont
 /// appelés à l'ouverture et à la terminaison d'un flux, sans ordre garanti entre deux `Task`.
