@@ -78,6 +78,16 @@ public final class RustMatrixSession: MatrixClientKitCore.MatrixSession {
     /// d'intégration de la connexion par QR. Portée `package`, jamais publique.
     package var underlyingClient: Client { client }
 
+    /// Nombre d'événements récents demandés pour chaque room de la liste, à chaque réponse de sync.
+    ///
+    /// L'amont en demande 1 (`DEFAULT_LIST_TIMELINE_LIMIT`). Dès que deux événements ont été manqués,
+    /// la réponse est alors tronquée (`limited`), et le cache décharge tout ce qui précède : il ne
+    /// reste que le dernier événement. S'il ne s'affiche pas seul (une réaction, une modification),
+    /// la timeline s'ouvre vide et le reste tant que `/messages` n'a pas répondu, même quand les
+    /// messages sont sur le disque. Constaté contre Synapse 1.141 le 2026-12-30. 20 : la même valeur
+    /// que pour une room abonnée (voir ``RoomSubscriptions``).
+    private static let roomListTimelineLimit: UInt32 = 20
+
     private init(
         userID: UserID,
         deviceID: DeviceID,
@@ -156,7 +166,10 @@ public final class RustMatrixSession: MatrixClientKitCore.MatrixSession {
             // expirée) arrête la sync jusqu'au prochain `start()`. Avec lui, l'amont attend que le
             // serveur réponde puis repart. Un jeton refusé, lui, ne guérit pas en réessayant :
             // ``AuthDelegate`` arrête alors la sync.
-            let syncService = try await client.syncService().withOfflineMode().finish()
+            let syncService = try await client.syncService()
+                .withOfflineMode()
+                .withRoomListTimelineLimit(limit: Self.roomListTimelineLimit)
+                .finish()
             let sync = RustSyncController(service: syncService, lifetime: clientLifetime)
             let rooms = RustRoomService(roomListService: syncService.roomListService(), lifetime: clientLifetime)
 

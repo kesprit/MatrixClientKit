@@ -3,6 +3,30 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the versioning
 follows [SemVer](https://semver.org/).
 
+## [0.7.1] - 2026-12-30
+
+### Fixed
+
+- A timeline could open empty, and stay so until the homeserver answered `/messages`, although its
+  messages were already in the local store. The sync asked for a single event per room: as soon as
+  two had been missed, the upstream SDK unloaded everything before the last one, and a reaction or an
+  edit shows nothing on its own. The sync now asks for the 20 latest events of every room. A store
+  already in that state recovers at its next sync.
+
+### Behaviours to know
+
+- **The first sync after a login, or after the homeserver expired the sync session, is heavier**: up
+  to 20 events per room instead of one. Later responses only carry what is new.
+- **More than 20 missed events still unload the timeline** down to the latest 20, as described in
+  0.7.0.
+
+### Verified
+
+- By hand against a local Synapse 1.141.0, with `/messages` delayed by 25 s, on 12 rooms ending with
+  a reaction after an absence: none opened within 15 s before the change, all within 30 ms after.
+  There is no automated test: the setting is only visible through a homeserver, and the integration
+  harness was **not** run.
+
 ## [0.7.0] - 2026-12-30
 
 ### Breaking
