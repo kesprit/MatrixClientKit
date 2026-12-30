@@ -47,7 +47,8 @@ enum RoomMapper {
             joinedMemberCount: Int(clamping: info?.joinedMembersCount ?? room.joinedMembersCount()),
             notificationCount: unreadCounts(from: info).notifications,
             highlightCount: unreadCounts(from: info).mentions,
-            membership: info.map { membership(from: $0.membership) } ?? .unknown
+            membership: info.map { membership(from: $0.membership) } ?? .unknown,
+            invitedMemberCount: Int(clamping: info?.invitedMembersCount ?? 0)
         )
     }
 

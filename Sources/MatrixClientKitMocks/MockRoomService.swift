@@ -139,6 +139,15 @@ public final class MockRoomHandle: RoomHandle, @unchecked Sendable {
     private var isTypingFinished = false
     private var _typingNotices: [Bool] = []
     private var _typingError: MatrixError?
+    private var _membershipCalls: [MembershipCall] = []
+    private var _membershipErrors: [MembershipCall: MatrixError] = [:]
+
+    /// A call that changes the user's membership.
+    public enum MembershipCall: Sendable, Hashable {
+        case join
+        case leave
+        case forget
+    }
 
     public init(id: RoomID, timeline: MockTimeline) {
         self.id = id
@@ -147,6 +156,33 @@ public final class MockRoomHandle: RoomHandle, @unchecked Sendable {
 
     public func timeline() async throws -> any Timeline {
         mockTimeline
+    }
+
+    /// The calls to ``join()``, ``leave()`` and ``forget()``, in order. A call is recorded even when
+    /// it then throws.
+    ///
+    /// They do not change the lists of ``MockRoomService``: push the resulting list yourself with
+    /// ``MockRoomService/emit(_:)``.
+    public var membershipCalls: [MembershipCall] {
+        lock.withLock { _membershipCalls }
+    }
+
+    /// Makes `call` throw `error` from now on, or succeed again with `nil`.
+    public func setError(_ error: MatrixError?, for call: MembershipCall) {
+        lock.withLock { _membershipErrors[call] = error }
+    }
+
+    public func join() async throws { try record(.join) }
+
+    public func leave() async throws { try record(.leave) }
+
+    public func forget() async throws { try record(.forget) }
+
+    private func record(_ call: MembershipCall) throws {
+        try lock.withLock {
+            _membershipCalls.append(call)
+            if let error = _membershipErrors[call] { throw error }
+        }
     }
 
     /// Each value passed to ``setTyping(_:)``, in call order. A call is recorded even when it

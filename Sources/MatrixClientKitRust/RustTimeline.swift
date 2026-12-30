@@ -34,9 +34,19 @@ public final class RustTimeline: MatrixClientKitCore.Timeline {
 
     /// User ID de la session, pour écarter son propre accusé de ``TimelineItem/readReceipts``.
     private let ownUserID: String
+    private let roomID: String
+    private let subscriptions: RoomSubscriptions
 
-    init(timeline: MatrixRustSDK.Timeline, ownUserID: String, lifetime: ClientLifetime) {
+    init(
+        timeline: MatrixRustSDK.Timeline,
+        roomID: String,
+        ownUserID: String,
+        subscriptions: RoomSubscriptions,
+        lifetime: ClientLifetime
+    ) {
+        self.roomID = roomID
         self.ownUserID = ownUserID
+        self.subscriptions = subscriptions
         self.lifetime = lifetime
         self.ffiTimeline = timeline
         self.registryStorage = SendHandleRegistry()
@@ -75,6 +85,10 @@ public final class RustTimeline: MatrixClientKitCore.Timeline {
             // (`track` / `untrack` idempotents, `reset` repart de zéro).
             let subscription = SubscriptionIDs()
             let ownUserID = self.ownUserID
+            // La room est abonnée le temps que sa timeline est observée (voir ``RoomSubscriptions``).
+            let subscriptions = self.subscriptions
+            let roomID = self.roomID
+            subscriptions.retain(roomID)
             // `self` faible : le listener vit côté amont tant que la souscription dure, et ne
             // doit retenir ni la timeline ni le registre — sinon des handles amont pourraient
             // être libérés hors de ``lifetime``. Le temps d'un appel, `self` retenu garantit le
@@ -98,6 +112,7 @@ public final class RustTimeline: MatrixClientKitCore.Timeline {
             continuation.onTermination = { _ in
                 task.cancel()
                 box.cancel()
+                subscriptions.release(roomID)
             }
         }
 

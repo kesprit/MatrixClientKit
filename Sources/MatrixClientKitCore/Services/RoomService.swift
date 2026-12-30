@@ -14,8 +14,6 @@ public protocol RoomService: Sendable {
     ///
     /// Every call opens an independent subscription, with its own lifetime.
     ///
-    /// - Note: known limitation of this version: the list shows at most 50 rooms.
-    ///
     /// - Important: this stream has no error channel. If the upstream subscription fails, or if
     ///   the requested filter cannot be applied, the stream **ends without producing a single
     ///   value** — delivering an unfiltered list would answer a different question from the one
@@ -41,7 +39,29 @@ public protocol RoomHandle: Sendable {
     /// The room's identifier.
     var id: RoomID { get }
 
+    /// Joins the room: accepts an invitation, or comes back to a room the user left.
+    ///
+    /// The room then moves from ``RoomFilter/invited`` to ``RoomFilter/joined`` in
+    /// ``RoomService/list(filter:)``. Throws when the room is already joined.
+    func join() async throws
+
+    /// Leaves the room, or declines the invitation to it.
+    ///
+    /// The room disappears from ``RoomFilter/joined`` and ``RoomFilter/invited``. A declined
+    /// invitation is also forgotten. Throws when the user already left.
+    func leave() async throws
+
+    /// Forgets a room the user left or is banned from: its history is no longer available, its
+    /// local data are erased, and it stops counting as a direct chat.
+    ///
+    /// Call it after ``leave()``; it throws while the room is still joined.
+    func forget() async throws
+
     /// Opens the room's timeline.
+    ///
+    /// While ``Timeline/items`` is being consumed, the package subscribes the room to the sync:
+    /// the homeserver then sends its recent messages and read receipts, and not only its latest
+    /// message.
     func timeline() async throws -> any Timeline
 
     /// A stream of snapshots: every value is the complete, current list of members typing in this

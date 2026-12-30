@@ -3,6 +3,50 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the versioning
 follows [SemVer](https://semver.org/).
 
+## [0.7.0] - 2026-12-30
+
+### Breaking
+
+- `RoomHandle` requires three new members, `join()`, `leave()` and `forget()`. An application that
+  implements the protocol itself — typically in a test double — must complete it, or use
+  `MockRoomHandle`.
+
+### Added
+
+- `RoomHandle.join()` accepts an invitation, `leave()` leaves a room or declines an invitation, and
+  `forget()` erases a left room, on the homeserver and locally.
+- `RoomSummary.invitedMemberCount`, with a default value in the initialiser. With
+  `joinedMemberCount`, it tells a direct chat whose other member is gone from one whose invitation
+  is still pending.
+- `MockRoomHandle.membershipCalls` and `setError(_:for:)`; the `isDirect:`, `joinedMemberCount:` and
+  `invitedMemberCount:` parameters of `SampleData.roomSummary(...)`.
+
+### Fixed
+
+- The sync stopped for good at its first error — the network lost for long enough, or a sync session
+  the homeserver had expired — until the application called `start()` again. It now waits for the
+  homeserver to answer, in `SyncState.offline`, then resumes.
+- A room received only the latest event of each sync response, and no read receipts from the other
+  members, even while its timeline was observed. The package now subscribes the room to the sync for
+  as long as `Timeline.items` is consumed: it receives its 20 latest events and the receipts.
+- `RoomService.list(filter:)` showed at most 50 rooms. It now delivers the whole list, as documented.
+
+### Behaviours to know
+
+- **`SyncState.offline` is now reached.** It was declared, but never emitted. `.error` becomes rare.
+- **A soft logout stops the sync**, since retrying with a refused token cannot succeed. The state
+  goes to `.idle` and `MatrixSession.authState` reports `.softLoggedOut`, as before.
+- **After a long absence, a timeline can still restart from its latest messages**: when the
+  homeserver sends a limited response, the upstream SDK unloads what precedes the gap, and
+  `Timeline.items` shrinks. Older messages come back with `paginateBackwards(count:)`, even if the
+  start of the room had been reached before.
+- **`forget()` throws while the room is joined**: call `leave()` first. Leaving a room also leaves
+  the rooms it replaced (its predecessors), as the upstream SDK does.
+
+### Verified
+
+- Unit tests only. The integration harness was **not** run for these changes.
+
 ## [0.6.1] - 2026-11-24
 
 ### Fixed

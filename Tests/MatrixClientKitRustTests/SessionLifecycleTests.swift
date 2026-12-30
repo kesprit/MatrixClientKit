@@ -167,6 +167,28 @@ private let unknownToken = ClientError.MatrixApi(
     #expect(lifecycle.current == .softLoggedOut)
 }
 
+/// Hors ligne, l'amont relancerait en boucle une sync dont le jeton est refusé : chaque refus
+/// l'arrête, y compris après un `start()` rappelé sur une session expirée.
+@Test func everySoftLogoutStopsTheSyncAndErasesNothing() async {
+    let journal = Journal()
+    let lifecycle = makeLifecycle(journal: journal)
+
+    await lifecycle.suspendSyncAfterSoftLogout().value
+    await lifecycle.suspendSyncAfterSoftLogout().value
+
+    #expect(journal.all == ["stopSync", "stopSync"])
+}
+
+@Test(.timeLimit(.minutes(1))) func aSoftLogoutReportedByTheClientStopsTheSync() async {
+    let (stops, continuation) = AsyncStream<Void>.makeStream()
+    let lifecycle = SessionLifecycle(stopSync: { continuation.yield() }, erase: {})
+
+    AuthDelegate(lifecycle: lifecycle).didReceiveAuthError(isSoftLogout: true)
+
+    var iterator = stops.makeAsyncIterator()
+    #expect(await iterator.next() != nil)
+}
+
 /// Porte franchie par `stopSync`, pour figer une terminaison en plein vol le temps que le test
 /// vérifie qu'un `logout()` concurrent attend plutôt que de rendre la main en avance.
 final class Gate: @unchecked Sendable {
